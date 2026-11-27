@@ -1,0 +1,429 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'amoswani27@gmail.com';
+    }
+
+    function isActiveAdmin() {
+      return isVerifiedUser() && (
+        isSuperAdmin() ||
+        (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.status == 'active'
+        )
+      );
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidAdminProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'fullName', 'organization', 'role', 'status',
+        'phone', 'zoneFocus', 'bio', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'email', 'fullName', 'organization', 'role', 'status',
+        'phone', 'zoneFocus', 'bio', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+      data.organization is string && data.organization.size() >= 2 && data.organization.size() <= 120 &&
+      data.role in ['super_admin', 'cbo_admin', 'mentor_coordinator'] &&
+      data.status in ['active', 'pending', 'suspended'] &&
+      data.phone is string && data.phone.size() <= 32 &&
+      data.zoneFocus is string && data.zoneFocus.size() <= 80 &&
+      data.bio is string && data.bio.size() <= 400 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+        'fullName', 'communityId', 'zone', 'secondarySchool', 'kcseYear',
+        'kcseGrade', 'qualificationTier', 'pathwayStatus', 'interests',
+        'preferredTrack', 'phone', 'guardianContact', 'assignedCbo',
+        'assignedMentorName', 'notes', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'fullName', 'communityId', 'zone', 'secondarySchool', 'kcseYear',
+        'kcseGrade', 'qualificationTier', 'pathwayStatus', 'interests',
+        'preferredTrack', 'phone', 'guardianContact', 'assignedCbo',
+        'assignedMentorName', 'notes', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+      isValidId(data.communityId) && data.communityId.size() >= 2 && data.communityId.size() <= 40 &&
+      data.zone in [
+        'Kakuma 1', 'Kakuma 2', 'Kakuma 3', 'Kakuma 4',
+        'Kalobeyei Village 1', 'Kalobeyei Village 2', 'Kalobeyei Village 3',
+        'Host Community'
+      ] &&
+      data.secondarySchool is string && data.secondarySchool.size() >= 2 && data.secondarySchool.size() <= 120 &&
+      data.kcseYear is int && data.kcseYear >= 2010 && data.kcseYear <= 2035 &&
+      data.kcseGrade in ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'E', 'Awaiting'] &&
+      data.qualificationTier in [
+        'University Eligible (C+ & Above)',
+        'Diploma & Technical (C to C-)',
+        'Vocational & Bridging (D+ & Below)',
+        'Awaiting Results'
+      ] &&
+      data.pathwayStatus in [
+        'Idle / Seeking Pathway',
+        'In Mentorship',
+        'Enrolled in Course',
+        'Scholarship Placed',
+        'Employed / Self-Reliant'
+      ] &&
+      data.interests is list && data.interests.size() <= 8 &&
+      (data.interests.size() == 0 || (data.interests[0] is string && data.interests[0].size() >= 1 && data.interests[0].size() <= 40)) &&
+      data.preferredTrack in [
+        'Mentorship', 'Scholarship', 'TVET / Vocational Course', 'Online / Bridging Course', 'Undecided'
+      ] &&
+      data.phone is string && data.phone.size() <= 32 &&
+      data.guardianContact is string && data.guardianContact.size() <= 100 &&
+      data.assignedCbo is string && data.assignedCbo.size() <= 120 &&
+      data.assignedMentorName is string && data.assignedMentorName.size() <= 100 &&
+      data.notes is string && data.notes.size() <= 1000 &&
+      isValidId(data.createdByUid) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'providerOrg', 'eligibleTiers', 'minGradeLabel',
+        'deliveryMode', 'duration', 'deadline', 'seatsAvailable', 'status',
+        'description', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'category', 'providerOrg', 'eligibleTiers', 'minGradeLabel',
+        'deliveryMode', 'duration', 'deadline', 'seatsAvailable', 'status',
+        'description', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+      data.category in ['Scholarship', 'Course', 'Mentorship'] &&
+      data.providerOrg is string && data.providerOrg.size() >= 2 && data.providerOrg.size() <= 120 &&
+      data.eligibleTiers is list && data.eligibleTiers.size() >= 1 && data.eligibleTiers.size() <= 4 &&
+      data.eligibleTiers[0] is string && data.eligibleTiers[0].size() >= 1 && data.eligibleTiers[0].size() <= 60 &&
+      data.minGradeLabel is string && data.minGradeLabel.size() >= 1 && data.minGradeLabel.size() <= 40 &&
+      data.deliveryMode in [
+        'In-Person (Kakuma)', 'In-Person (Kalobeyei)', 'Hybrid Learning Hub',
+        'Online / Self-Paced', 'Regional / Nairobi'
+      ] &&
+      data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 60 &&
+      data.deadline is string && data.deadline.size() >= 1 && data.deadline.size() <= 40 &&
+      data.seatsAvailable is int && data.seatsAvailable >= 0 && data.seatsAvailable <= 100000 &&
+      data.status in ['Open', 'Closing Soon', 'Closed'] &&
+      data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+      isValidId(data.createdByUid) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPathway(data, studentId) {
+      return data.keys().hasAll([
+        'studentId', 'opportunityId', 'opportunityTitle', 'category',
+        'providerOrg', 'stage', 'mentorName', 'actionNotes',
+        'assignedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'studentId', 'opportunityId', 'opportunityTitle', 'category',
+        'providerOrg', 'stage', 'mentorName', 'actionNotes',
+        'assignedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.studentId == studentId &&
+      data.opportunityId is string && data.opportunityId.size() <= 128 &&
+      data.opportunityId.matches('^[a-zA-Z0-9_\\-]*$') &&
+      data.opportunityTitle is string && data.opportunityTitle.size() >= 2 && data.opportunityTitle.size() <= 140 &&
+      data.category in ['Scholarship', 'Course', 'Mentorship'] &&
+      data.providerOrg is string && data.providerOrg.size() >= 2 && data.providerOrg.size() <= 120 &&
+      data.stage in ['Recommended', 'Applied', 'Enrolled', 'Completed', 'Withdrawn'] &&
+      data.mentorName is string && data.mentorName.size() <= 100 &&
+      data.actionNotes is string && data.actionNotes.size() <= 600 &&
+      isValidId(data.assignedByUid) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data, studentId) {
+      return data.keys().hasAll([
+        'studentId', 'mentorName', 'sessionType', 'sessionDate',
+        'summary', 'nextStep', 'loggedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'studentId', 'mentorName', 'sessionType', 'sessionDate',
+        'summary', 'nextStep', 'loggedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.studentId == studentId &&
+      data.mentorName is string && data.mentorName.size() >= 2 && data.mentorName.size() <= 100 &&
+      data.sessionType in [
+        'One-on-One Check-in', 'Career Guidance',
+        'Scholarship Application Support', 'Course Progress Review', 'Family Outreach'
+      ] &&
+      data.sessionDate is string && data.sessionDate.size() >= 4 && data.sessionDate.size() <= 32 &&
+      data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 800 &&
+      data.nextStep is string && data.nextStep.size() <= 300 &&
+      isValidId(data.loggedByUid) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidKnecRelease(data) {
+      return data.keys().hasAll([
+        'examYear', 'status', 'releaseDate', 'portalUrl',
+        'announcementNote', 'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'examYear', 'status', 'releaseDate', 'portalUrl',
+        'announcementNote', 'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+      ]) &&
+      data.examYear is int && data.examYear >= 2010 && data.examYear <= 2035 &&
+      data.status in ['Pending Release', 'Released'] &&
+      data.releaseDate is string && data.releaseDate.size() <= 40 &&
+      data.portalUrl is string && data.portalUrl.size() <= 200 &&
+      data.announcementNote is string && data.announcementNote.size() <= 500 &&
+      isValidId(data.updatedByUid) &&
+      data.updatedByName is string && data.updatedByName.size() >= 2 && data.updatedByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (
+        isOwner(adminUid) || isSuperAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        isSuperAdmin() || existing().uid == request.auth.uid
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminProfile(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isSuperAdmin() && isOwner(adminUid) && incoming().email == request.auth.token.email && incoming().role == 'super_admin' && incoming().status == 'active') ||
+          (isOwner(adminUid) && incoming().email == request.auth.token.email && incoming().role == 'cbo_admin' && incoming().status == 'pending')
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Tier 1: Super Admin can manage role, status, and profile details
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'organization', 'role', 'status', 'phone', 'zoneFocus', 'bio', 'updatedAt'
+          ])) ||
+          // Tier 2: Non-suspended Owner can update their own non-privileged profile details
+          (isOwner(adminUid) && existing().status != 'suspended' && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'organization', 'phone', 'zoneFocus', 'bio', 'updatedAt'
+          ]))
+        );
+      allow delete: if isSuperAdmin() && isValidId(adminUid) && adminUid != request.auth.uid;
+    }
+
+    // --- Collection: /students/{studentId} ---
+    match /students/{studentId} {
+      allow get: if isVerifiedUser() && isValidId(studentId) && isActiveAdmin();
+      allow list: if isVerifiedUser() && isActiveAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(studentId) &&
+        isValidStudent(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(studentId) &&
+        isValidStudent(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin() &&
+        (
+          // Action: Update pathway status & assignment
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pathwayStatus', 'assignedCbo', 'assignedMentorName', 'notes', 'updatedAt'
+          ]) ||
+          // Action: Update student profile & academic details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'communityId', 'zone', 'secondarySchool', 'kcseYear',
+            'kcseGrade', 'qualificationTier', 'pathwayStatus', 'interests',
+            'preferredTrack', 'phone', 'guardianContact', 'assignedCbo',
+            'assignedMentorName', 'notes', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(studentId) && isActiveAdmin();
+
+      // --- Subcollection: /students/{studentId}/pathways/{pathwayId} ---
+      match /pathways/{pathwayId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(pathwayId) &&
+          isActiveAdmin() &&
+          exists(/databases/$(database)/documents/students/$(studentId));
+        allow list: if isVerifiedUser() && isActiveAdmin();
+        allow create: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(pathwayId) &&
+          isValidPathway(incoming(), studentId) &&
+          incoming().assignedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isActiveAdmin() &&
+          existsAfter(/databases/$(database)/documents/students/$(studentId));
+        allow update: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(pathwayId) &&
+          isValidPathway(incoming(), studentId) &&
+          incoming().studentId == existing().studentId &&
+          incoming().assignedByUid == existing().assignedByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isActiveAdmin() &&
+          exists(/databases/$(database)/documents/students/$(studentId)) &&
+          (
+            // Terminal stage lock unless Super Admin overrides
+            (existing().stage != 'Completed' && existing().stage != 'Withdrawn' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'mentorName', 'actionNotes', 'updatedAt'])) ||
+            (isSuperAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'mentorName', 'actionNotes', 'updatedAt']))
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(pathwayId) &&
+          isActiveAdmin() &&
+          exists(/databases/$(database)/documents/students/$(studentId));
+      }
+
+      // --- Subcollection: /students/{studentId}/sessions/{sessionId} ---
+      match /sessions/{sessionId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(sessionId) &&
+          isActiveAdmin() &&
+          exists(/databases/$(database)/documents/students/$(studentId));
+        allow list: if isVerifiedUser() && isActiveAdmin();
+        allow create: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(sessionId) &&
+          isValidSession(incoming(), studentId) &&
+          incoming().loggedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isActiveAdmin() &&
+          existsAfter(/databases/$(database)/documents/students/$(studentId));
+        allow update: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(sessionId) &&
+          isValidSession(incoming(), studentId) &&
+          incoming().studentId == existing().studentId &&
+          incoming().loggedByUid == existing().loggedByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isActiveAdmin() &&
+          exists(/databases/$(database)/documents/students/$(studentId)) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'mentorName', 'sessionType', 'sessionDate', 'summary', 'nextStep', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isValidId(studentId) &&
+          isValidId(sessionId) &&
+          isActiveAdmin() &&
+          exists(/databases/$(database)/documents/students/$(studentId));
+      }
+    }
+
+    // --- Collection: /opportunities/{opportunityId} ---
+    match /opportunities/{opportunityId} {
+      allow get: if isVerifiedUser() && isValidId(opportunityId) && isActiveAdmin();
+      allow list: if isVerifiedUser() && isActiveAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(opportunityId) &&
+        isValidOpportunity(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(opportunityId) &&
+        isValidOpportunity(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin() &&
+        (
+          // Action: Update availability status or seats
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'seatsAvailable', 'deadline', 'updatedAt']) ||
+          // Action: Full edit of opportunity details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'providerOrg', 'eligibleTiers', 'minGradeLabel',
+            'deliveryMode', 'duration', 'deadline', 'seatsAvailable', 'status',
+            'description', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(opportunityId) && isActiveAdmin();
+    }
+
+    // --- Collection: /knecReleases/{releaseId} ---
+    match /knecReleases/{releaseId} {
+      allow get: if isVerifiedUser() && isValidId(releaseId) && isActiveAdmin();
+      allow list: if isVerifiedUser() && isActiveAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(releaseId) &&
+        isValidKnecRelease(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(releaseId) &&
+        isValidKnecRelease(incoming()) &&
+        incoming().examYear == existing().examYear &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'releaseDate', 'portalUrl', 'announcementNote',
+          'updatedByUid', 'updatedByName', 'updatedAt'
+        ]);
+      allow delete: if isSuperAdmin() && isValidId(releaseId);
+    }
+  }
+}

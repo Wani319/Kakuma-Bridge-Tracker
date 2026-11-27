@@ -1,0 +1,8 @@
+{
+  "name": "Kakuma Bridge",
+  "description": "Pathway tracker for Kakuma and Kalobeyei organizations and CBOs to support Form Four secondary graduates across all qualification tiers with mentorship, scholarships, and courses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

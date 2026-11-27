@@ -1,0 +1,527 @@
+{
+  "entities": {
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Verified CBO or NGO administrator profile for Kakuma Bridge.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified email address of the administrator."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full display name of the administrator."
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "CBO, NGO, or partner school name in Kakuma or Kalobeyei."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "cbo_admin", "mentor_coordinator"],
+          "description": "Access role within Kakuma Bridge."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending", "suspended"],
+          "description": "Approval state of the administrator account."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Contact phone number for coordination."
+        },
+        "zoneFocus": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Primary Kakuma or Kalobeyei zone covered by this administrator."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Brief role description and mentorship focus."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "fullName",
+        "organization",
+        "role",
+        "status",
+        "phone",
+        "zoneFocus",
+        "bio",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Form Four secondary school graduate tracked by Kakuma Bridge across all qualification tiers.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "communityId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "zone": {
+          "type": "string",
+          "enum": [
+            "Kakuma 1",
+            "Kakuma 2",
+            "Kakuma 3",
+            "Kakuma 4",
+            "Kalobeyei Village 1",
+            "Kalobeyei Village 2",
+            "Kalobeyei Village 3",
+            "Host Community"
+          ]
+        },
+        "secondarySchool": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "kcseYear": {
+          "type": "integer"
+        },
+        "kcseGrade": {
+          "type": "string",
+          "enum": ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "E", "Awaiting"]
+        },
+        "qualificationTier": {
+          "type": "string",
+          "enum": [
+            "University Eligible (C+ & Above)",
+            "Diploma & Technical (C to C-)",
+            "Vocational & Bridging (D+ & Below)",
+            "Awaiting Results"
+          ]
+        },
+        "pathwayStatus": {
+          "type": "string",
+          "enum": [
+            "Idle / Seeking Pathway",
+            "In Mentorship",
+            "Enrolled in Course",
+            "Scholarship Placed",
+            "Employed / Self-Reliant"
+          ]
+        },
+        "interests": {
+          "type": "array",
+          "description": "Up to 8 vocational, academic, or community career interests."
+        },
+        "preferredTrack": {
+          "type": "string",
+          "enum": [
+            "Mentorship",
+            "Scholarship",
+            "TVET / Vocational Course",
+            "Online / Bridging Course",
+            "Undecided"
+          ]
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "guardianContact": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "assignedCbo": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "assignedMentorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "communityId",
+        "zone",
+        "secondarySchool",
+        "kcseYear",
+        "kcseGrade",
+        "qualificationTier",
+        "pathwayStatus",
+        "interests",
+        "preferredTrack",
+        "phone",
+        "guardianContact",
+        "assignedCbo",
+        "assignedMentorName",
+        "notes",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Scholarship, vocational/bridging course, or mentorship program available to Form Four graduates.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Scholarship", "Course", "Mentorship"]
+        },
+        "providerOrg": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "eligibleTiers": {
+          "type": "array",
+          "description": "List of qualification tiers eligible for this opportunity."
+        },
+        "minGradeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "In-Person (Kakuma)",
+            "In-Person (Kalobeyei)",
+            "Hybrid Learning Hub",
+            "Online / Self-Paced",
+            "Regional / Nairobi"
+          ]
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "deadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "seatsAvailable": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "Closing Soon", "Closed"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "providerOrg",
+        "eligibleTiers",
+        "minGradeLabel",
+        "deliveryMode",
+        "duration",
+        "deadline",
+        "seatsAvailable",
+        "status",
+        "description",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PathwayAssignment": {
+      "title": "PathwayAssignment",
+      "description": "Personalized scholarship, course, or mentorship pathway linked to a student.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "opportunityId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "opportunityTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Scholarship", "Course", "Mentorship"]
+        },
+        "providerOrg": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["Recommended", "Applied", "Enrolled", "Completed", "Withdrawn"]
+        },
+        "mentorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "actionNotes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "assignedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "opportunityId",
+        "opportunityTitle",
+        "category",
+        "providerOrg",
+        "stage",
+        "mentorName",
+        "actionNotes",
+        "assignedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MentorshipSession": {
+      "title": "MentorshipSession",
+      "description": "Recorded mentorship check-in or guidance session for a tracked student.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mentorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "sessionType": {
+          "type": "string",
+          "enum": [
+            "One-on-One Check-in",
+            "Career Guidance",
+            "Scholarship Application Support",
+            "Course Progress Review",
+            "Family Outreach"
+          ]
+        },
+        "sessionDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 800
+        },
+        "nextStep": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "loggedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "mentorName",
+        "sessionType",
+        "sessionDate",
+        "summary",
+        "nextStep",
+        "loggedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KnecRelease": {
+      "title": "KnecRelease",
+      "description": "KNEC KCSE national exam release status and coordinator alert settings per Form Four cohort year.",
+      "type": "object",
+      "properties": {
+        "examYear": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Release", "Released"]
+        },
+        "releaseDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "portalUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "announcementNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "examYear",
+        "status",
+        "releaseDate",
+        "portalUrl",
+        "announcementNote",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Administrator profiles and role/approval state for CBO coordinators."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Form Four secondary school graduate profiles tracked across Kakuma and Kalobeyei."
+    },
+    "/opportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Scholarships, vocational/bridging courses, and mentorship opportunities."
+    },
+    "/students/{studentId}/pathways/{pathwayId}": {
+      "schema": { "$ref": "#/entities/PathwayAssignment" },
+      "description": "Personalized opportunity/mentorship pathways assigned to a student."
+    },
+    "/students/{studentId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/MentorshipSession" },
+      "description": "Mentorship check-in logs and follow-up actions for a student."
+    },
+    "/knecReleases/{releaseId}": {
+      "schema": { "$ref": "#/entities/KnecRelease" },
+      "description": "KNEC KCSE exam results release status per Form Four cohort year for live coordinator alerts."
+    }
+  }
+}
