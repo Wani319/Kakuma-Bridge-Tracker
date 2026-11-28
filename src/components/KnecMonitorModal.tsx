@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BellRing, CheckCircle2, ExternalLink, Plus, X } from 'lucide-react';
 import { upsertKnecRelease } from '../lib/firestoreService';
 import { KNEC_RELEASE_STATUSES, VALIDATION_LIMITS } from '../lib/validation';
@@ -50,6 +50,14 @@ export function KnecMonitorModal({
   const [saving, setSaving] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const handleSelectYear = (year: number) => {
     setSelectedYear(year);
@@ -158,15 +166,19 @@ export function KnecMonitorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="knec-modal-title"
+      onClick={onClose}
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl my-8 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
-          <div>
-            <h2 id="knec-modal-title" className="font-display text-lg font-semibold text-slate-900">
+      <div
+        className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl my-2 sm:my-8 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="knec-modal-title" className="font-display text-base sm:text-lg font-semibold text-slate-900">
               KNEC Form Four Results Alert Monitor
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -177,16 +189,16 @@ export function KnecMonitorModal({
             type="button"
             onClick={onClose}
             aria-label="Close KNEC monitor"
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-5 sm:space-y-6 max-h-[calc(100dvh-7rem)] sm:max-h-[80vh] overflow-y-auto">
           {/* Exam Year Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto max-w-full">
               {availableYears.map((yr) => {
                 const rel = releases.find((r) => r.examYear === yr);
                 const isReleased = rel?.status === 'Released';
@@ -195,7 +207,7 @@ export function KnecMonitorModal({
                     key={yr}
                     type="button"
                     onClick={() => handleSelectYear(yr)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap font-mono tabular-nums ${
+                    className={`px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 font-mono tabular-nums ${
                       selectedYear === yr
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
@@ -207,7 +219,7 @@ export function KnecMonitorModal({
               })}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <input
                 type="number"
                 value={customYearInput}
@@ -215,12 +227,12 @@ export function KnecMonitorModal({
                 placeholder="Year"
                 min={2010}
                 max={2035}
-                className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-24 sm:w-20 px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
               <button
                 type="button"
                 onClick={handleAddYear}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Year
@@ -230,7 +242,7 @@ export function KnecMonitorModal({
 
           {/* Quick Release Action Strip */}
           <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 {status === 'Released' ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -256,7 +268,7 @@ export function KnecMonitorModal({
               type="button"
               disabled={saving}
               onClick={() => void handleQuickReleaseToggle()}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 status === 'Released'
                   ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                   : 'bg-teal-700 text-white hover:bg-teal-800'
@@ -269,7 +281,7 @@ export function KnecMonitorModal({
           </div>
 
           {/* Official KNEC Portal Verification Helper */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 border-b border-slate-200 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs text-slate-600 border-b border-slate-200 pb-4">
             <span>
               Verify candidate results on the official KNEC portal or via Kenya SMS code{' '}
               <span className="font-mono font-medium text-slate-900">20076</span> (Index Number + KCSE).
@@ -295,7 +307,7 @@ export function KnecMonitorModal({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as KnecReleaseStatus)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                  className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
                 >
                   {KNEC_RELEASE_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -315,7 +327,7 @@ export function KnecMonitorModal({
                   value={releaseDate}
                   onChange={(e) => setReleaseDate(e.target.value)}
                   placeholder="e.g. 2026-11-27"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                  className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
                 />
               </div>
 
@@ -328,7 +340,7 @@ export function KnecMonitorModal({
                   maxLength={VALIDATION_LIMITS.knecRelease.portalUrlMax}
                   value={portalUrl}
                   onChange={(e) => setPortalUrl(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                  className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
                 />
               </div>
             </div>
@@ -343,7 +355,7 @@ export function KnecMonitorModal({
                 value={announcementNote}
                 onChange={(e) => setAnnouncementNote(e.target.value)}
                 placeholder="Instructions for CBO coordinators once KNEC results are out..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -353,7 +365,7 @@ export function KnecMonitorModal({
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 {savedFlag && (
                   <span className="text-xs font-medium text-teal-800">
@@ -364,7 +376,7 @@ export function KnecMonitorModal({
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Alert Details'}
               </button>
@@ -385,7 +397,7 @@ export function KnecMonitorModal({
                 {awaitingInYear.map((stu) => (
                   <div
                     key={stu.id}
-                    className="px-4 py-3 flex items-center justify-between gap-3"
+                    className="px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-900 truncate">
@@ -401,7 +413,7 @@ export function KnecMonitorModal({
                         onClose();
                         onSelectStudent(stu);
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-teal-700 hover:bg-teal-50 transition-colors whitespace-nowrap shrink-0"
+                      className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-teal-700 hover:bg-teal-50 transition-colors whitespace-nowrap shrink-0"
                     >
                       Enter KCSE Grade
                     </button>

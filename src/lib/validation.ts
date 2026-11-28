@@ -1,4 +1,7 @@
 import type {
+  BpoOpportunityType,
+  BpoPartnershipStatus,
+  BpoWorkMode,
   CampZone,
   DeliveryMode,
   KcseGrade,
@@ -60,6 +63,7 @@ export const VALIDATION_LIMITS = {
     seatsMax: 100000,
     descriptionMin: 5,
     descriptionMax: 1000,
+    applicationUrlMax: 240,
   },
   pathway: {
     opportunityTitleMin: 2,
@@ -86,6 +90,19 @@ export const VALIDATION_LIMITS = {
     announcementNoteMax: 500,
     updatedByNameMin: 2,
     updatedByNameMax: 100,
+  },
+  bpoPartnership: {
+    bpoNameMin: 2,
+    bpoNameMax: 120,
+    partnerCboMin: 2,
+    partnerCboMax: 120,
+    roleTitleMin: 3,
+    roleTitleMax: 120,
+    stipendOrPayMax: 80,
+    contactEmailMax: 160,
+    requirementsMin: 5,
+    requirementsMax: 800,
+    slotsMax: 10000,
   },
 } as const;
 
@@ -148,6 +165,29 @@ export const OPPORTUNITY_CATEGORIES: OpportunityCategory[] = [
   'Scholarship',
   'Course',
   'Mentorship',
+  'BPO Internship',
+  'Graduate Work',
+];
+
+export const BPO_OPPORTUNITY_TYPES: BpoOpportunityType[] = [
+  'Internship',
+  'Entry-Level Work',
+  'Apprenticeship',
+  'Remote Micro-Work',
+];
+
+export const BPO_WORK_MODES: BpoWorkMode[] = [
+  'Remote (Kakuma Hub)',
+  'Hybrid (Kakuma / Kalobeyei)',
+  'On-Site (Nairobi / Regional)',
+  'Fully Remote',
+];
+
+export const BPO_PARTNERSHIP_STATUSES: BpoPartnershipStatus[] = [
+  'Active Partnership',
+  'Recruiting Cohort',
+  'MOU Pending',
+  'Closed',
 ];
 
 export const DELIVERY_MODES: DeliveryMode[] = [
@@ -211,3 +251,11 @@ export function sanitizeInterests(raw: string): string[] {
     .filter((s) => s.length > 0)
     .slice(0, VALIDATION_LIMITS.student.interestsMaxCount);
 }
+
+export function sanitizeOptionalHttpUrl(raw: string, maxLen: number): string {
+  const trimmed = raw.trim().slice(0, maxLen);
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`.slice(0, maxLen);
+}
+

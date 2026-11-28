@@ -129,10 +129,10 @@ service cloud.firestore {
       data.keys().hasOnly([
         'title', 'category', 'providerOrg', 'eligibleTiers', 'minGradeLabel',
         'deliveryMode', 'duration', 'deadline', 'seatsAvailable', 'status',
-        'description', 'createdByUid', 'createdAt', 'updatedAt'
+        'description', 'applicationUrl', 'createdByUid', 'createdAt', 'updatedAt'
       ]) &&
       data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
-      data.category in ['Scholarship', 'Course', 'Mentorship'] &&
+      data.category in ['Scholarship', 'Course', 'Mentorship', 'BPO Internship', 'Graduate Work'] &&
       data.providerOrg is string && data.providerOrg.size() >= 2 && data.providerOrg.size() <= 120 &&
       data.eligibleTiers is list && data.eligibleTiers.size() >= 1 && data.eligibleTiers.size() <= 4 &&
       data.eligibleTiers[0] is string && data.eligibleTiers[0].size() >= 1 && data.eligibleTiers[0].size() <= 60 &&
@@ -146,6 +146,7 @@ service cloud.firestore {
       data.seatsAvailable is int && data.seatsAvailable >= 0 && data.seatsAvailable <= 100000 &&
       data.status in ['Open', 'Closing Soon', 'Closed'] &&
       data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+      (!('applicationUrl' in data) || (data.applicationUrl is string && data.applicationUrl.size() <= 240)) &&
       isValidId(data.createdByUid) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
@@ -166,7 +167,7 @@ service cloud.firestore {
       data.opportunityId is string && data.opportunityId.size() <= 128 &&
       data.opportunityId.matches('^[a-zA-Z0-9_\\-]*$') &&
       data.opportunityTitle is string && data.opportunityTitle.size() >= 2 && data.opportunityTitle.size() <= 140 &&
-      data.category in ['Scholarship', 'Course', 'Mentorship'] &&
+      data.category in ['Scholarship', 'Course', 'Mentorship', 'BPO Internship', 'Graduate Work'] &&
       data.providerOrg is string && data.providerOrg.size() >= 2 && data.providerOrg.size() <= 120 &&
       data.stage in ['Recommended', 'Applied', 'Enrolled', 'Completed', 'Withdrawn'] &&
       data.mentorName is string && data.mentorName.size() <= 100 &&
@@ -215,6 +216,37 @@ service cloud.firestore {
       data.announcementNote is string && data.announcementNote.size() <= 500 &&
       isValidId(data.updatedByUid) &&
       data.updatedByName is string && data.updatedByName.size() >= 2 && data.updatedByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBpoPartnership(data) {
+      return data.keys().hasAll([
+        'bpoName', 'partnerCbo', 'opportunityType', 'roleTitle', 'workMode',
+        'eligibleTiers', 'slotsAvailable', 'stipendOrPay', 'partnershipStatus',
+        'contactEmail', 'requirements', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'bpoName', 'partnerCbo', 'opportunityType', 'roleTitle', 'workMode',
+        'eligibleTiers', 'slotsAvailable', 'stipendOrPay', 'partnershipStatus',
+        'contactEmail', 'requirements', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.bpoName is string && data.bpoName.size() >= 2 && data.bpoName.size() <= 120 &&
+      data.partnerCbo is string && data.partnerCbo.size() >= 2 && data.partnerCbo.size() <= 120 &&
+      data.opportunityType in ['Internship', 'Entry-Level Work', 'Apprenticeship', 'Remote Micro-Work'] &&
+      data.roleTitle is string && data.roleTitle.size() >= 3 && data.roleTitle.size() <= 120 &&
+      data.workMode in [
+        'Remote (Kakuma Hub)', 'Hybrid (Kakuma / Kalobeyei)',
+        'On-Site (Nairobi / Regional)', 'Fully Remote'
+      ] &&
+      data.eligibleTiers is list && data.eligibleTiers.size() >= 1 && data.eligibleTiers.size() <= 4 &&
+      data.eligibleTiers[0] is string && data.eligibleTiers[0].size() >= 1 && data.eligibleTiers[0].size() <= 60 &&
+      data.slotsAvailable is int && data.slotsAvailable >= 0 && data.slotsAvailable <= 10000 &&
+      data.stipendOrPay is string && data.stipendOrPay.size() >= 1 && data.stipendOrPay.size() <= 80 &&
+      data.partnershipStatus in ['Active Partnership', 'Recruiting Cohort', 'MOU Pending', 'Closed'] &&
+      data.contactEmail is string && data.contactEmail.size() <= 160 &&
+      data.requirements is string && data.requirements.size() >= 5 && data.requirements.size() <= 800 &&
+      isValidId(data.createdByUid) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -394,7 +426,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'title', 'category', 'providerOrg', 'eligibleTiers', 'minGradeLabel',
             'deliveryMode', 'duration', 'deadline', 'seatsAvailable', 'status',
-            'description', 'updatedAt'
+            'description', 'applicationUrl', 'updatedAt'
           ])
         );
       allow delete: if isVerifiedUser() && isValidId(opportunityId) && isActiveAdmin();
@@ -424,6 +456,32 @@ service cloud.firestore {
           'updatedByUid', 'updatedByName', 'updatedAt'
         ]);
       allow delete: if isSuperAdmin() && isValidId(releaseId);
+    }
+
+    // --- Collection: /bpoPartnerships/{partnershipId} ---
+    match /bpoPartnerships/{partnershipId} {
+      allow get: if isVerifiedUser() && isValidId(partnershipId) && isActiveAdmin();
+      allow list: if isVerifiedUser() && isActiveAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(partnershipId) &&
+        isValidBpoPartnership(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(partnershipId) &&
+        isValidBpoPartnership(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isActiveAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'bpoName', 'partnerCbo', 'opportunityType', 'roleTitle', 'workMode',
+          'eligibleTiers', 'slotsAvailable', 'stipendOrPay', 'partnershipStatus',
+          'contactEmail', 'requirements', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(partnershipId) && isActiveAdmin();
     }
   }
 }

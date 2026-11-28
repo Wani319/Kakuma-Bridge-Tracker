@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
   DELIVERY_MODES,
@@ -43,9 +43,18 @@ export function OpportunityModal({
     seatsAvailable: opportunity?.seatsAvailable ?? 25,
     status: opportunity?.status ?? 'Open',
     description: opportunity?.description ?? '',
+    applicationUrl: opportunity?.applicationUrl ?? '',
   });
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const toggleTier = (tier: QualificationTier) => {
     setForm((prev) => {
@@ -77,27 +86,31 @@ export function OpportunityModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="opp-modal-title"
+      onClick={onClose}
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl my-8 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h2 id="opp-modal-title" className="font-display text-lg font-semibold text-slate-900">
+      <div
+        className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl my-2 sm:my-8 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200">
+          <h2 id="opp-modal-title" className="font-display text-base sm:text-lg font-semibold text-slate-900">
             {isEditing ? 'Edit Opportunity' : 'Publish Opportunity'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 max-h-[calc(100dvh-7rem)] sm:max-h-[80vh] overflow-y-auto">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -111,7 +124,7 @@ export function OpportunityModal({
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="e.g. Solar PV Installation Certificate"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -127,7 +140,7 @@ export function OpportunityModal({
                     category: e.target.value as OpportunityInput['category'],
                   })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
               >
                 {OPPORTUNITY_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -151,7 +164,7 @@ export function OpportunityModal({
                 value={form.providerOrg}
                 onChange={(e) => setForm({ ...form, providerOrg: e.target.value })}
                 placeholder="e.g. Danish Refugee Council"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -166,7 +179,7 @@ export function OpportunityModal({
                 value={form.minGradeLabel}
                 onChange={(e) => setForm({ ...form, minGradeLabel: e.target.value })}
                 placeholder="e.g. Open to D- through C"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
           </div>
@@ -181,7 +194,7 @@ export function OpportunityModal({
                 return (
                   <label
                     key={tier}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                    className={`flex items-center gap-2.5 px-3 py-2.5 sm:py-2 rounded-lg border text-xs cursor-pointer transition-colors ${
                       checked
                         ? 'border-teal-700 bg-teal-50 text-teal-900 font-medium'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -213,7 +226,7 @@ export function OpportunityModal({
                     deliveryMode: e.target.value as OpportunityInput['deliveryMode'],
                   })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
               >
                 {DELIVERY_MODES.map((m) => (
                   <option key={m} value={m}>
@@ -234,7 +247,7 @@ export function OpportunityModal({
                 value={form.duration}
                 onChange={(e) => setForm({ ...form, duration: e.target.value })}
                 placeholder="e.g. 6 Months"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -250,7 +263,7 @@ export function OpportunityModal({
                     status: e.target.value as OpportunityInput['status'],
                   })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
               >
                 {OPPORTUNITY_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -273,7 +286,7 @@ export function OpportunityModal({
                 value={form.deadline}
                 onChange={(e) => setForm({ ...form, deadline: e.target.value })}
                 placeholder="e.g. 2026-12-20 or Rolling Intake"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -290,9 +303,23 @@ export function OpportunityModal({
                 onChange={(e) =>
                   setForm({ ...form, seatsAvailable: Number(e.target.value) || 0 })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Official Application / Portal URL (Optional)
+            </label>
+            <input
+              type="url"
+              maxLength={VALIDATION_LIMITS.opportunity.applicationUrlMax}
+              value={form.applicationUrl ?? ''}
+              onChange={(e) => setForm({ ...form, applicationUrl: e.target.value })}
+              placeholder="https://students.kuccps.net"
+              className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+            />
           </div>
 
           <div>
@@ -307,7 +334,7 @@ export function OpportunityModal({
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder="Describe what graduates gain, stipend or toolkits if any, and how CBOs refer candidates..."
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+              className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
             />
           </div>
 
@@ -317,18 +344,18 @@ export function OpportunityModal({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-slate-200">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition-colors"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition-colors"
             >
               {saving ? 'Saving...' : isEditing ? 'Save Opportunity' : 'Publish Opportunity'}
             </button>

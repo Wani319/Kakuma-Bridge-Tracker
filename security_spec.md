@@ -8,6 +8,7 @@
 5. **Master Gate Subcollections**: Every `/students/{studentId}/pathways/{pathwayId}` and `/students/{studentId}/sessions/{sessionId}` document requires the parent `/students/{studentId}` document to exist (`exists(...)`), and `data.studentId == studentId`.
 6. **Temporal Integrity & Immortal Ownership**: `createdAt == request.time` on creation; `createdAt` and creator/owner UIDs (`uid`, `createdByUid`, `assignedByUid`, `loggedByUid`) are immutable after creation; `updatedAt == request.time` on every update.
 7. **Strict Key & Boundary Enforcement**: All writes run `isValid[Entity](incoming())` checking exact key allowlists (`hasAll` + `hasOnly`), `isValidId(docId)` on single-doc operations, string `.size()` bounds on every string, and array size + element type checks on every list.
+8. **CBO–BPO Partnership Isolation**: `/bpoPartnerships/{partnershipId}` listings and mutations require `isActiveAdmin()`, strictly validate `slotsAvailable` bounds, allowed `opportunityType`/`workMode`/`partnershipStatus` enums, and immutable `createdByUid`/`createdAt`.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Expected: PERMISSION_DENIED)
 1. **Unauthenticated Student Read**: `get /students/stu_01` with `auth = null`.

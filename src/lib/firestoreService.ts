@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -13,14 +14,22 @@ import {
   deriveQualificationTier,
   sanitizeCommunityId,
   sanitizeInterests,
+  sanitizeOptionalHttpUrl,
   sanitizeText,
   SUPER_ADMIN_EMAIL,
   VALIDATION_LIMITS,
 } from './validation';
+import {
+  VERIFIED_BPO_PARTNERSHIPS,
+  VERIFIED_OPPORTUNITIES,
+} from './verifiedCatalog';
 import type {
   AdminProfile,
   AdminRole,
   AdminStatus,
+  BpoOpportunityType,
+  BpoPartnershipStatus,
+  BpoWorkMode,
   CampZone,
   DeliveryMode,
   KcseGrade,
@@ -64,6 +73,21 @@ export interface OpportunityInput {
   seatsAvailable: number;
   status: OpportunityStatus;
   description: string;
+  applicationUrl?: string;
+}
+
+export interface BpoPartnershipInput {
+  bpoName: string;
+  partnerCbo: string;
+  opportunityType: BpoOpportunityType;
+  roleTitle: string;
+  workMode: BpoWorkMode;
+  eligibleTiers: QualificationTier[];
+  slotsAvailable: number;
+  stipendOrPay: string;
+  partnershipStatus: BpoPartnershipStatus;
+  contactEmail: string;
+  requirements: string;
 }
 
 export interface PathwayInput {
@@ -361,8 +385,13 @@ export async function createOpportunity(uid: string, input: OpportunityInput): P
     Math.max(0, Math.trunc(input.seatsAvailable)),
   );
 
+  const safeUrl = sanitizeOptionalHttpUrl(
+    input.applicationUrl ?? '',
+    VALIDATION_LIMITS.opportunity.applicationUrlMax,
+  );
+
   try {
-    const ref = await addDoc(collection(db, 'opportunities'), {
+    const payload: Record<string, unknown> = {
       title,
       category: input.category,
       providerOrg,
@@ -380,7 +409,11 @@ export async function createOpportunity(uid: string, input: OpportunityInput): P
       createdByUid: uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (safeUrl) {
+      payload.applicationUrl = safeUrl;
+    }
+    const ref = await addDoc(collection(db, 'opportunities'), payload);
     return ref.id;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -411,10 +444,17 @@ export async function updateOpportunity(
   if (description.length < VALIDATION_LIMITS.opportunity.descriptionMin) {
     throw new Error('Description must be at least 5 characters.');
   }
+  if (input.eligibleTiers.length < 1) {
+    throw new Error('Select at least one eligible qualification tier.');
+  }
 
   const seatsAvailable = Math.min(
     VALIDATION_LIMITS.opportunity.seatsMax,
     Math.max(0, Math.trunc(input.seatsAvailable)),
+  );
+  const safeUrl = sanitizeOptionalHttpUrl(
+    input.applicationUrl ?? '',
+    VALIDATION_LIMITS.opportunity.applicationUrlMax,
   );
 
   try {
@@ -433,6 +473,7 @@ export async function updateOpportunity(
       seatsAvailable,
       status: input.status,
       description,
+      applicationUrl: safeUrl,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -447,6 +488,237 @@ export async function deleteOpportunity(opportunityId: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+export async function createBpoPartnership(
+  uid: string,
+  input: BpoPartnershipInput,
+): Promise<string> {
+  const path = 'bpoPartnerships';
+  const bpoName = sanitizeText(input.bpoName, VALIDATION_LIMITS.bpoPartnership.bpoNameMax);
+  const partnerCbo = sanitizeText(
+    input.partnerCbo,
+    VALIDATION_LIMITS.bpoPartnership.partnerCboMax,
+  );
+  const roleTitle = sanitizeText(input.roleTitle, VALIDATION_LIMITS.bpoPartnership.roleTitleMax);
+  const requirements = sanitizeText(
+    input.requirements,
+    VALIDATION_LIMITS.bpoPartnership.requirementsMax,
+  );
+
+  if (bpoName.length < VALIDATION_LIMITS.bpoPartnership.bpoNameMin) {
+    throw new Error('BPO company name must be at least 2 characters.');
+  }
+  if (partnerCbo.length < VALIDATION_LIMITS.bpoPartnership.partnerCboMin) {
+    throw new Error('Partner CBO name must be at least 2 characters.');
+  }
+  if (roleTitle.length < VALIDATION_LIMITS.bpoPartnership.roleTitleMin) {
+    throw new Error('Role title must be at least 3 characters.');
+  }
+  if (requirements.length < VALIDATION_LIMITS.bpoPartnership.requirementsMin) {
+    throw new Error('Requirements must be at least 5 characters.');
+  }
+  if (input.eligibleTiers.length < 1) {
+    throw new Error('Select at least one eligible qualification tier.');
+  }
+
+  const slotsAvailable = Math.min(
+    VALIDATION_LIMITS.bpoPartnership.slotsMax,
+    Math.max(0, Math.trunc(input.slotsAvailable)),
+  );
+
+  try {
+    const ref = await addDoc(collection(db, 'bpoPartnerships'), {
+      bpoName,
+      partnerCbo,
+      opportunityType: input.opportunityType,
+      roleTitle,
+      workMode: input.workMode,
+      eligibleTiers: input.eligibleTiers.slice(0, 4),
+      slotsAvailable,
+      stipendOrPay: sanitizeText(
+        input.stipendOrPay || 'Stipend / Paid',
+        VALIDATION_LIMITS.bpoPartnership.stipendOrPayMax,
+      ),
+      partnershipStatus: input.partnershipStatus,
+      contactEmail: sanitizeText(
+        input.contactEmail,
+        VALIDATION_LIMITS.bpoPartnership.contactEmailMax,
+      ),
+      requirements,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return ref.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateBpoPartnership(
+  partnershipId: string,
+  input: BpoPartnershipInput,
+): Promise<void> {
+  const path = `bpoPartnerships/${partnershipId}`;
+  const bpoName = sanitizeText(input.bpoName, VALIDATION_LIMITS.bpoPartnership.bpoNameMax);
+  const partnerCbo = sanitizeText(
+    input.partnerCbo,
+    VALIDATION_LIMITS.bpoPartnership.partnerCboMax,
+  );
+  const roleTitle = sanitizeText(input.roleTitle, VALIDATION_LIMITS.bpoPartnership.roleTitleMax);
+  const requirements = sanitizeText(
+    input.requirements,
+    VALIDATION_LIMITS.bpoPartnership.requirementsMax,
+  );
+
+  if (bpoName.length < VALIDATION_LIMITS.bpoPartnership.bpoNameMin) {
+    throw new Error('BPO company name must be at least 2 characters.');
+  }
+  if (partnerCbo.length < VALIDATION_LIMITS.bpoPartnership.partnerCboMin) {
+    throw new Error('Partner CBO name must be at least 2 characters.');
+  }
+  if (roleTitle.length < VALIDATION_LIMITS.bpoPartnership.roleTitleMin) {
+    throw new Error('Role title must be at least 3 characters.');
+  }
+  if (requirements.length < VALIDATION_LIMITS.bpoPartnership.requirementsMin) {
+    throw new Error('Requirements must be at least 5 characters.');
+  }
+  if (input.eligibleTiers.length < 1) {
+    throw new Error('Select at least one eligible qualification tier.');
+  }
+
+  const slotsAvailable = Math.min(
+    VALIDATION_LIMITS.bpoPartnership.slotsMax,
+    Math.max(0, Math.trunc(input.slotsAvailable)),
+  );
+
+  try {
+    await updateDoc(doc(db, 'bpoPartnerships', partnershipId), {
+      bpoName,
+      partnerCbo,
+      opportunityType: input.opportunityType,
+      roleTitle,
+      workMode: input.workMode,
+      eligibleTiers: input.eligibleTiers.slice(0, 4),
+      slotsAvailable,
+      stipendOrPay: sanitizeText(
+        input.stipendOrPay || 'Stipend / Paid',
+        VALIDATION_LIMITS.bpoPartnership.stipendOrPayMax,
+      ),
+      partnershipStatus: input.partnershipStatus,
+      contactEmail: sanitizeText(
+        input.contactEmail,
+        VALIDATION_LIMITS.bpoPartnership.contactEmailMax,
+      ),
+      requirements,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteBpoPartnership(partnershipId: string): Promise<void> {
+  const path = `bpoPartnerships/${partnershipId}`;
+  try {
+    await deleteDoc(doc(db, 'bpoPartnerships', partnershipId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function syncVerifiedCatalog(uid: string): Promise<{
+  addedOpportunities: number;
+  addedPartnerships: number;
+}> {
+  let existingOppsSnap;
+  let existingBposSnap;
+  try {
+    existingOppsSnap = await getDocs(collection(db, 'opportunities'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'opportunities');
+  }
+  try {
+    existingBposSnap = await getDocs(collection(db, 'bpoPartnerships'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'bpoPartnerships');
+  }
+
+  const existingOppsMap = new Map(
+    existingOppsSnap.docs.map((d) => [d.id, d.data() as Record<string, unknown>]),
+  );
+  const existingBpoIds = new Set(existingBposSnap.docs.map((d) => d.id));
+
+  const batch = writeBatch(db);
+  let addedOpportunities = 0;
+  let addedPartnerships = 0;
+  let hasOps = false;
+
+  for (const opp of VERIFIED_OPPORTUNITIES) {
+    const existing = existingOppsMap.get(opp.id);
+    const ref = doc(db, 'opportunities', opp.id);
+    if (!existing) {
+      batch.set(ref, {
+        title: opp.title,
+        category: opp.category,
+        providerOrg: opp.providerOrg,
+        eligibleTiers: opp.eligibleTiers,
+        minGradeLabel: opp.minGradeLabel,
+        deliveryMode: opp.deliveryMode,
+        duration: opp.duration,
+        deadline: opp.deadline,
+        seatsAvailable: opp.seatsAvailable,
+        status: opp.status,
+        description: opp.description,
+        applicationUrl: opp.applicationUrl,
+        createdByUid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      addedOpportunities += 1;
+      hasOps = true;
+    } else if (!existing.applicationUrl && opp.applicationUrl) {
+      batch.update(ref, {
+        applicationUrl: opp.applicationUrl,
+        updatedAt: serverTimestamp(),
+      });
+      hasOps = true;
+    }
+  }
+
+  for (const bpo of VERIFIED_BPO_PARTNERSHIPS) {
+    if (!existingBpoIds.has(bpo.id)) {
+      batch.set(doc(db, 'bpoPartnerships', bpo.id), {
+        bpoName: bpo.bpoName,
+        partnerCbo: bpo.partnerCbo,
+        opportunityType: bpo.opportunityType,
+        roleTitle: bpo.roleTitle,
+        workMode: bpo.workMode,
+        eligibleTiers: bpo.eligibleTiers,
+        slotsAvailable: bpo.slotsAvailable,
+        stipendOrPay: bpo.stipendOrPay,
+        partnershipStatus: bpo.partnershipStatus,
+        contactEmail: bpo.contactEmail,
+        requirements: bpo.requirements,
+        createdByUid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      addedPartnerships += 1;
+      hasOps = true;
+    }
+  }
+
+  if (hasOps) {
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'opportunities');
+    }
+  }
+
+  return { addedOpportunities, addedPartnerships };
 }
 
 export async function assignPathwayToStudent(uid: string, input: PathwayInput): Promise<void> {
@@ -551,119 +823,7 @@ export async function logMentorshipSession(uid: string, input: SessionInput): Pr
 export async function seedStarterCohort(uid: string): Promise<void> {
   const batch = writeBatch(db);
 
-  const starterOpportunities: Array<{ id: string } & Omit<OpportunityInput, 'eligibleTiers'> & { eligibleTiers: QualificationTier[] }> = [
-    {
-      id: 'opp_jwl_diploma',
-      title: 'JWL Higher Education Bridging & Liberal Studies',
-      category: 'Course',
-      providerOrg: 'Jesuit Worldwide Learning (Kakuma Hub)',
-      eligibleTiers: [
-        'Diploma & Technical (C to C-)',
-        'Vocational & Bridging (D+ & Below)',
-        'University Eligible (C+ & Above)',
-      ],
-      minGradeLabel: 'D+ and above (Bridging Open)',
-      deliveryMode: 'Hybrid Learning Hub',
-      duration: '6 Months Bridging + Diploma',
-      deadline: '2026-12-20',
-      seatsAvailable: 45,
-      status: 'Open',
-      description:
-        'Blended English academic writing, digital fluency, and community leadership program designed specifically for Form Four leavers without direct university cut-off grades.',
-    },
-    {
-      id: 'opp_drc_solar_tvet',
-      title: 'Solar PV Installation & Electrical Artisan Certificate',
-      category: 'Course',
-      providerOrg: 'Danish Refugee Council & Kakuma TVET',
-      eligibleTiers: [
-        'Vocational & Bridging (D+ & Below)',
-        'Diploma & Technical (C to C-)',
-      ],
-      minGradeLabel: 'Open to D- through C',
-      deliveryMode: 'In-Person (Kakuma)',
-      duration: '4 Months Hands-On',
-      deadline: '2026-12-12',
-      seatsAvailable: 30,
-      status: 'Closing Soon',
-      description:
-        'NITA-accredited practical training in off-grid solar installation, battery sizing, and micro-enterprise toolkits for self-employment across Kakuma and Kalobeyei.',
-    },
-    {
-      id: 'opp_dafi_scholarship',
-      title: 'DAFI Refugee Undergraduate Scholarship',
-      category: 'Scholarship',
-      providerOrg: 'Windle International Kenya & UNHCR',
-      eligibleTiers: ['University Eligible (C+ & Above)'],
-      minGradeLabel: 'KCSE C+ and above',
-      deliveryMode: 'Regional / Nairobi',
-      duration: '4 Years Full Tuition',
-      deadline: '2027-01-15',
-      seatsAvailable: 18,
-      status: 'Open',
-      description:
-        'Full tuition, accommodation, and academic mentorship support at Kenyan public universities for qualified Form Four graduates.',
-    },
-    {
-      id: 'opp_kalobeyei_nursing_aid',
-      title: 'Community Health & Lab Assistant Training Track',
-      category: 'Course',
-      providerOrg: 'Kenya Red Cross & Kalobeyei Health CBO',
-      eligibleTiers: [
-        'Diploma & Technical (C to C-)',
-        'Vocational & Bridging (D+ & Below)',
-      ],
-      minGradeLabel: 'D and above (Science pass)',
-      deliveryMode: 'In-Person (Kalobeyei)',
-      duration: '6 Months + Practicum',
-      deadline: '2027-01-08',
-      seatsAvailable: 24,
-      status: 'Open',
-      description:
-        'Practical community health promotion, maternal outreach, and clinic records training for secondary school graduates seeking healthcare roles.',
-    },
-    {
-      id: 'opp_youth_mentorship_circle',
-      title: 'Post-Form Four Transition & Career Mentorship Cohort',
-      category: 'Mentorship',
-      providerOrg: 'Kakuma Youth Bridge CBO',
-      eligibleTiers: [
-        'Vocational & Bridging (D+ & Below)',
-        'Diploma & Technical (C to C-)',
-        'University Eligible (C+ & Above)',
-        'Awaiting Results',
-      ],
-      minGradeLabel: 'All Form 4 Leavers',
-      deliveryMode: 'In-Person (Kakuma)',
-      duration: '12 Weeks Bi-Weekly',
-      deadline: 'Rolling Intake',
-      seatsAvailable: 60,
-      status: 'Open',
-      description:
-        'Structured peer-and-elder mentorship pairing idle Form Four graduates with local technicians, teachers, and scholarship alumni for goal-setting and application coaching.',
-    },
-    {
-      id: 'opp_digital_work_fellowship',
-      title: 'Digital Literacy & Remote Freelancing Fellowship',
-      category: 'Course',
-      providerOrg: 'Turkana Innovation Hub',
-      eligibleTiers: [
-        'Diploma & Technical (C to C-)',
-        'University Eligible (C+ & Above)',
-        'Vocational & Bridging (D+ & Below)',
-      ],
-      minGradeLabel: 'Open (Assessment Based)',
-      deliveryMode: 'Hybrid Learning Hub',
-      duration: '10 Weeks',
-      deadline: '2026-12-30',
-      seatsAvailable: 35,
-      status: 'Open',
-      description:
-        'Practical training in spreadsheet operations, digital communication, and online micro-work readiness to keep Form Four youth productively engaged.',
-    },
-  ];
-
-  for (const opp of starterOpportunities) {
+  for (const opp of VERIFIED_OPPORTUNITIES) {
     const ref = doc(db, 'opportunities', opp.id);
     batch.set(ref, {
       title: opp.title,
@@ -677,6 +837,26 @@ export async function seedStarterCohort(uid: string): Promise<void> {
       seatsAvailable: opp.seatsAvailable,
       status: opp.status,
       description: opp.description,
+      applicationUrl: opp.applicationUrl,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const bpo of VERIFIED_BPO_PARTNERSHIPS) {
+    batch.set(doc(db, 'bpoPartnerships', bpo.id), {
+      bpoName: bpo.bpoName,
+      partnerCbo: bpo.partnerCbo,
+      opportunityType: bpo.opportunityType,
+      roleTitle: bpo.roleTitle,
+      workMode: bpo.workMode,
+      eligibleTiers: bpo.eligibleTiers,
+      slotsAvailable: bpo.slotsAvailable,
+      stipendOrPay: bpo.stipendOrPay,
+      partnershipStatus: bpo.partnershipStatus,
+      contactEmail: bpo.contactEmail,
+      requirements: bpo.requirements,
       createdByUid: uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

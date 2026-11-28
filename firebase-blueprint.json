@@ -223,7 +223,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Scholarship", "Course", "Mentorship"]
+          "enum": ["Scholarship", "Course", "Mentorship", "BPO Internship", "Graduate Work"]
         },
         "providerOrg": {
           "type": "string",
@@ -270,6 +270,10 @@
           "type": "string",
           "minLength": 5,
           "maxLength": 1000
+        },
+        "applicationUrl": {
+          "type": "string",
+          "maxLength": 240
         },
         "createdByUid": {
           "type": "string",
@@ -326,7 +330,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Scholarship", "Course", "Mentorship"]
+          "enum": ["Scholarship", "Course", "Mentorship", "BPO Internship", "Graduate Work"]
         },
         "providerOrg": {
           "type": "string",
@@ -496,6 +500,96 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "BpoPartnership": {
+      "title": "BpoPartnership",
+      "description": "Partnership between a Kakuma/Kalobeyei CBO and a BPO employer offering internships or work placements for Form Four graduates.",
+      "type": "object",
+      "properties": {
+        "bpoName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "partnerCbo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "opportunityType": {
+          "type": "string",
+          "enum": ["Internship", "Entry-Level Work", "Apprenticeship", "Remote Micro-Work"]
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "workMode": {
+          "type": "string",
+          "enum": [
+            "Remote (Kakuma Hub)",
+            "Hybrid (Kakuma / Kalobeyei)",
+            "On-Site (Nairobi / Regional)",
+            "Fully Remote"
+          ]
+        },
+        "eligibleTiers": {
+          "type": "array",
+          "description": "Qualification tiers eligible for this CBO-BPO placement."
+        },
+        "slotsAvailable": {
+          "type": "integer"
+        },
+        "stipendOrPay": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "partnershipStatus": {
+          "type": "string",
+          "enum": ["Active Partnership", "Recruiting Cohort", "MOU Pending", "Closed"]
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "requirements": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 800
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bpoName",
+        "partnerCbo",
+        "opportunityType",
+        "roleTitle",
+        "workMode",
+        "eligibleTiers",
+        "slotsAvailable",
+        "stipendOrPay",
+        "partnershipStatus",
+        "contactEmail",
+        "requirements",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -522,6 +616,10 @@
     "/knecReleases/{releaseId}": {
       "schema": { "$ref": "#/entities/KnecRelease" },
       "description": "KNEC KCSE exam results release status per Form Four cohort year for live coordinator alerts."
+    },
+    "/bpoPartnerships/{partnershipId}": {
+      "schema": { "$ref": "#/entities/BpoPartnership" },
+      "description": "CBO and BPO employer partnerships providing internships and graduate work placements."
     }
   }
 }

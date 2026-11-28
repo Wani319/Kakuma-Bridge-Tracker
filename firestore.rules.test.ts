@@ -97,4 +97,11 @@ export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
     path: '/students/stu_01',
     expected: 'PERMISSION_DENIED',
   },
+  {
+    id: 'DD-13',
+    description: 'Pending admin or shadow-field write on /bpoPartnerships/{partnershipId}',
+    operation: 'create',
+    path: '/bpoPartnerships/bpo_shadow',
+    expected: 'PERMISSION_DENIED',
+  },
 ];

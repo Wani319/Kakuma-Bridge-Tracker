@@ -86,9 +86,9 @@ export function AdminProfilesView() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
-        <h1 className="font-display text-2xl font-bold text-slate-900">
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
           Administrator Profile &amp; Access Governance
         </h1>
         <p className="text-sm text-slate-600 mt-1">
@@ -96,15 +96,15 @@ export function AdminProfilesView() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* Own Secure Profile */}
-        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6">
+        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 mb-5">
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-base font-semibold text-slate-900">
                 My Administrator Profile
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 break-words">
                 {adminProfile?.email ?? user?.email} ·{' '}
                 <span className="font-medium text-teal-700">
                   {adminProfile?.role === 'super_admin'
@@ -135,7 +135,7 @@ export function AdminProfilesView() {
                   maxLength={VALIDATION_LIMITS.adminProfile.fullNameMax}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                  className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
                 />
               </div>
 
@@ -150,7 +150,7 @@ export function AdminProfilesView() {
                   maxLength={VALIDATION_LIMITS.adminProfile.organizationMax}
                   value={organization}
                   onChange={(e) => setOrganization(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                  className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
                 />
               </div>
             </div>
@@ -166,7 +166,7 @@ export function AdminProfilesView() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+254 7..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                  className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
                 />
               </div>
 
@@ -177,7 +177,7 @@ export function AdminProfilesView() {
                 <select
                   value={zoneFocus}
                   onChange={(e) => setZoneFocus(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                  className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
                 >
                   <option value="All Zones">All Zones</option>
                   {CAMP_ZONES.map((z) => (
@@ -198,7 +198,7 @@ export function AdminProfilesView() {
                 maxLength={VALIDATION_LIMITS.adminProfile.bioMax}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -208,7 +208,7 @@ export function AdminProfilesView() {
               </p>
             )}
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <div>
                 {savedOwn && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-800">
@@ -220,7 +220,7 @@ export function AdminProfilesView() {
               <button
                 type="submit"
                 disabled={savingOwn}
-                className="px-4 py-2 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition-colors"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition-colors"
               >
                 {savingOwn ? 'Saving...' : 'Save Profile'}
               </button>
@@ -229,9 +229,9 @@ export function AdminProfilesView() {
         </section>
 
         {/* Access Governance Panel */}
-        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6">
+        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 mb-4">
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-base font-semibold text-slate-900">
                 {isSuperAdmin ? 'CBO Administrator Directory' : 'Account Security & Privacy'}
               </h2>
@@ -260,13 +260,13 @@ export function AdminProfilesView() {
               {allAdmins.map((adm) => {
                 const isSelf = adm.uid === user?.uid;
                 return (
-                  <div key={adm.uid} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
+                  <div key={adm.uid} className="py-3.5 first:pt-0 last:pb-0 space-y-2.5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-900 truncate">
                           {adm.fullName} {isSelf ? '(You)' : ''}
                         </p>
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-xs text-slate-500 break-words">
                           {adm.email} · {adm.organization} · {adm.zoneFocus}
                         </p>
                       </div>
@@ -296,7 +296,7 @@ export function AdminProfilesView() {
                               adm.status,
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white text-slate-700"
+                          className="flex-1 sm:flex-initial min-w-0 px-2.5 py-2 sm:py-1 rounded-lg border border-slate-200 text-xs bg-white text-slate-700"
                         >
                           <option value="cbo_admin">CBO Admin</option>
                           <option value="mentor_coordinator">Mentor Coordinator</option>
@@ -310,7 +310,7 @@ export function AdminProfilesView() {
                             onClick={() =>
                               void handleRoleStatusChange(adm, adm.role, 'active')
                             }
-                            className="px-3 py-1 rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 disabled:opacity-50"
+                            className="px-3 py-2 sm:py-1 rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 disabled:opacity-50"
                           >
                             Approve Access
                           </button>
@@ -323,7 +323,7 @@ export function AdminProfilesView() {
                             onClick={() =>
                               void handleRoleStatusChange(adm, adm.role, 'suspended')
                             }
-                            className="px-3 py-1 rounded-lg border border-red-200 text-red-700 text-xs font-medium hover:bg-red-50 disabled:opacity-50"
+                            className="px-3 py-2 sm:py-1 rounded-lg border border-red-200 text-red-700 text-xs font-medium hover:bg-red-50 disabled:opacity-50"
                           >
                             Suspend
                           </button>

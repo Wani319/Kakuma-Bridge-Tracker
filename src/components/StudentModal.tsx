@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
   CAMP_ZONES,
@@ -40,6 +40,14 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const derivedTier = deriveQualificationTier(form.kcseGrade);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -62,15 +70,19 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="student-modal-title"
+      onClick={onClose}
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl my-8 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <div>
-            <h2 id="student-modal-title" className="font-display text-lg font-semibold text-slate-900">
+      <div
+        className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl my-2 sm:my-8 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-200">
+          <div className="min-w-0">
+            <h2 id="student-modal-title" className="font-display text-base sm:text-lg font-semibold text-slate-900">
               {isEditing ? 'Edit Form Four Graduate' : 'Register Form Four Graduate'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -81,13 +93,13 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 max-h-[calc(100dvh-7rem)] sm:max-h-[80vh] overflow-y-auto">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -101,7 +113,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                 placeholder="e.g. Amani Nyok Deng"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -116,7 +128,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 maxLength={VALIDATION_LIMITS.student.communityIdMax}
                 value={form.communityId}
                 onChange={(e) => setForm({ ...form, communityId: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
           </div>
@@ -134,7 +146,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 value={form.secondarySchool}
                 onChange={(e) => setForm({ ...form, secondarySchool: e.target.value })}
                 placeholder="e.g. Kakuma Refugee Secondary School"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -147,7 +159,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 onChange={(e) =>
                   setForm({ ...form, zone: e.target.value as StudentInput['zone'] })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
               >
                 {CAMP_ZONES.map((z) => (
                   <option key={z} value={z}>
@@ -172,7 +184,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 onChange={(e) =>
                   setForm({ ...form, kcseYear: Number(e.target.value) || 2025 })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -185,7 +197,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 onChange={(e) =>
                   setForm({ ...form, kcseGrade: e.target.value as StudentInput['kcseGrade'] })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
               >
                 {KCSE_GRADES.map((g) => (
                   <option key={g} value={g}>
@@ -207,7 +219,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                     pathwayStatus: e.target.value as StudentInput['pathwayStatus'],
                   })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
               >
                 {PATHWAY_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -231,7 +243,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                     preferredTrack: e.target.value as StudentInput['preferredTrack'],
                   })
                 }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-700"
               >
                 {PREFERRED_TRACKS.map((t) => (
                   <option key={t} value={t}>
@@ -250,7 +262,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 value={form.interestsRaw}
                 onChange={(e) => setForm({ ...form, interestsRaw: e.target.value })}
                 placeholder="e.g. Solar PV, Nursing Aid, Digital Literacy"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
           </div>
@@ -266,7 +278,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 placeholder="+254 7..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -280,7 +292,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 value={form.guardianContact}
                 onChange={(e) => setForm({ ...form, guardianContact: e.target.value })}
                 placeholder="Name & block location"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
           </div>
@@ -296,7 +308,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 value={form.assignedCbo}
                 onChange={(e) => setForm({ ...form, assignedCbo: e.target.value })}
                 placeholder="e.g. Kakuma Youth Bridge CBO"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
 
@@ -310,7 +322,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
                 value={form.assignedMentorName}
                 onChange={(e) => setForm({ ...form, assignedMentorName: e.target.value })}
                 placeholder="e.g. Grace Akello or Unassigned"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+                className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
           </div>
@@ -325,7 +337,7 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
               placeholder="Background, readiness for courses/mentorship, or outreach priorities..."
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+              className="w-full px-3 py-2.5 sm:py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
             />
           </div>
 
@@ -335,18 +347,18 @@ export function StudentModal({ uid, student, defaultOrg = '', onClose }: Student
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 pt-3 border-t border-slate-200">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition-colors"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition-colors"
             >
               {saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Register Graduate'}
             </button>

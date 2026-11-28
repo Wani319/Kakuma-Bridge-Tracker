@@ -84,7 +84,12 @@ export interface Student {
   updatedAt: Timestamp;
 }
 
-export type OpportunityCategory = 'Scholarship' | 'Course' | 'Mentorship';
+export type OpportunityCategory =
+  | 'Scholarship'
+  | 'Course'
+  | 'Mentorship'
+  | 'BPO Internship'
+  | 'Graduate Work';
 export type DeliveryMode =
   | 'In-Person (Kakuma)'
   | 'In-Person (Kalobeyei)'
@@ -106,6 +111,7 @@ export interface Opportunity {
   seatsAvailable: number;
   status: OpportunityStatus;
   description: string;
+  applicationUrl?: string;
   createdByUid: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -168,3 +174,38 @@ export interface KnecRelease {
   updatedAt: Timestamp;
 }
 
+export type BpoOpportunityType =
+  | 'Internship'
+  | 'Entry-Level Work'
+  | 'Apprenticeship'
+  | 'Remote Micro-Work';
+
+export type BpoWorkMode =
+  | 'Remote (Kakuma Hub)'
+  | 'Hybrid (Kakuma / Kalobeyei)'
+  | 'On-Site (Nairobi / Regional)'
+  | 'Fully Remote';
+
+export type BpoPartnershipStatus =
+  | 'Active Partnership'
+  | 'Recruiting Cohort'
+  | 'MOU Pending'
+  | 'Closed';
+
+export interface BpoPartnership {
+  id: string;
+  bpoName: string;
+  partnerCbo: string;
+  opportunityType: BpoOpportunityType;
+  roleTitle: string;
+  workMode: BpoWorkMode;
+  eligibleTiers: QualificationTier[];
+  slotsAvailable: number;
+  stipendOrPay: string;
+  partnershipStatus: BpoPartnershipStatus;
+  contactEmail: string;
+  requirements: string;
+  createdByUid: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
